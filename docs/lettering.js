@@ -287,8 +287,8 @@ function lettering(id,a,u,r,cap,i,cel,t){
  if(id==='alone'&&cel)bubble('…HELLO?',898,154);
  if(id==='convert'&&cel)bubble('WE HEAR YOU.',245,160,1,true);
 
- const placeWidth=places[id]&&(id!=='turn'||t<groupCry.start_s)?box(places[id],36,535):0;
- if(id==='reader'&&cel===2)return {boxWidth:0,placeWidth};
+ if(places[id]&&(id!=='turn'||t<groupCry.start_s))box(places[id],36,535);
+ if(id==='reader'&&cel===2)return 0;
  const bottom=['relief','roof','align','mirror','signal','mouth'].includes(id);
- return {boxWidth:box(cap,34,bottom?530:30),placeWidth};
+ return box(cap,34,bottom?530:30)
 }

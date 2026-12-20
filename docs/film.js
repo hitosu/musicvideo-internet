@@ -238,7 +238,6 @@ for(let k=0;k<3700;k++){
 const paperPattern=ctx.createPattern(stock,'repeat');
 function frame(t){
  clear();
- margins.length=0;
  const {n,p,q,step}=camera(t),r=rhythm(t);
  gl.uniform2f(storyLight,growth(t,569,572),growth(t,34,35)*(1-growth(t,39,40)));
  const cx=p[0]+(q[0]-p[0])*step,cy=p[1]+(q[1]-p[1])*step;
@@ -400,9 +399,7 @@ function panel(scene,x,y,t,r){
  }
  ctx.strokeStyle=black;ctx.lineWidth=14;ctx.strokeRect(0,0,W,H);
  ctx.beginPath();ctx.rect(3,3,W-6,H-6);ctx.clip();
- const labels=lettering(action,a,u,r,caption,i,cel,t);
+ const width=lettering(action,a,u,r,caption,i,cel,t);
  ctx.restore();
- if(t>=beatTime(432)){
-  margins.push({x,y,scene,...labels})
- }
+ if(t>=beatTime(488)&&width)captionInk(t,scene,width)
 }

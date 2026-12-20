@@ -133,16 +133,16 @@ const srv=require('child_process').spawn('python',['-m','http.server','8776','--
  });
  // Check opacity and registration through the rupture and the final page.
  await p.evaluate(()=>{
-  const draw=colony.drawImage,drawPanel=ctx.drawImage;
+  const draw=colony.drawImage,drawPanel=ctx.drawImage,drawCaption=captionLayer.drawImage;
   function sample(cell,width,t){
    let result;
-   const layer=width===424?ctx:colony;
+   const layer=width===424?ctx:width===122?captionLayer:colony;
    layer.drawImage=function(img,...args){
     if(img===cells[cell]&&args[2]===width){
      const {a,b,c,d,e,f}=this.getTransform();
      result={pose:[a,b,c,d,e,f].join(),alpha:this.globalAlpha}
     }
-    return (this===ctx?drawPanel:draw).call(this,img,...args)
+    return (this===ctx?drawPanel:this===captionLayer?drawCaption:draw).call(this,img,...args)
    };
    frame(t);
    return result
@@ -162,17 +162,39 @@ const srv=require('child_process').spawn('python',['-m','http.server','8776','--
     if(!mid||!held||Math.abs(mid.alpha-.5)>.01||held.alpha!==1||mid.pose!==held.pose)
      throw Error('incorrect cap fade at '+beat)
    }
+   // Read the composited border through a separate CPU canvas. Direct readback
+   // can switch the production canvas from GPU to CPU between two samples.
+   const copy=document.createElement('canvas');
+   copy.width=ink.width;copy.height=ink.height;
+   const capture=copy.getContext('2d',{willReadFrequently:true});
+   function borderAt(t){
+    capture.clearRect(0,0,ink.width,ink.height);
+    ctx.drawImage=function(img,...args){
+     if(img===colony.canvas){
+      capture.save();capture.setTransform(this.getTransform());
+      capture.globalAlpha=this.globalAlpha;
+      capture.drawImage(img,...args);capture.restore()
+     }
+     return drawPanel.call(this,img,...args)
+    };
+    frame(t);
+    ctx.drawImage=drawPanel;
+    return new Uint32Array(capture.getImageData(0,0,ink.width,ink.height).data.buffer)
+   }
    for(const move of moves.slice(-2)){
     const mid=(move.begin+move.end)/2;
-    if(sample(0,122,mid))throw Error('caption cap travelled with the page');
-    for(const width of [355,275,250]){
-     const poses=[move.begin-.05,mid,move.end+.05].map(t=>sample(0,width,t).pose);
-     if(new Set(poses).size!==1)throw Error('border cap travelled with the page '+width)
+    const span=move.end-move.begin;
+    const border=borderAt(move.begin-.25);
+    if(!border.some(Boolean))throw Error('empty border at '+move.begin);
+    for(const t of [move.begin,mid-span/4,mid,mid+span/4,move.end,move.end+.25]){
+     const pixels=borderAt(t);
+     if(pixels.some((pixel,i)=>pixel!==border[i]))throw Error('screen border changed at '+t)
     }
+    if(sample(0,122,mid))throw Error('caption cap travelled with the page');
    }
    const out=sample(2,424,beatTime(438)+.08);
    if(!out||Math.abs(out.alpha-.5)>.01||sample(2,424,beatTime(438)+.17))throw Error('rupture fade out')
-  }finally{colony.drawImage=draw;ctx.drawImage=drawPanel}
+  }finally{colony.drawImage=draw;ctx.drawImage=drawPanel;captionLayer.drawImage=drawCaption}
   // Removing the first cluster must change only the interior of panel 12.
   const pixels=()=>{
    frame(beatTime(432)+.3);
