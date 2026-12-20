@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HITOSU — INTERNET • Issue 01</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+<canvas id="view"></canvas><canvas id="ink"></canvas>
+</div>
+<audio id="track" preload="auto" data-src="internet.m4a"></audio>
+<section id="gate">
+<header><a href="https://hitosu.github.io/" title="HITOSU"><img src="hitosu.webp" alt="HITOSU"></a><div class="sys"><i></i> WEBGL 2 &nbsp; / &nbsp; STEREO</div></header>
+<div id="hero">
+<div class="eyebrow">MIDNIGHT TRANSMISSIONS &nbsp; • &nbsp; NO. 01</div>
+<svg viewBox="0 0 740 200" aria-label="Internet" role="img">
+<defs><linearGradient id="paint" x2="0" y2="1"><stop stop-color="#fff6c8"/><stop offset=".43" stop-color="#ffab76"/><stop offset=".47" stop-color="#ff555c"/><stop offset="1" stop-color="#eb1953"/></linearGradient></defs>
+<g transform="translate(40 0) skewX(-11)"><text textLength="695" lengthAdjust="spacingAndGlyphs" y="173" stroke="#16091d" stroke-width="16">INTERNET</text><text textLength="695" lengthAdjust="spacingAndGlyphs" y="166" stroke="#ff1a53" stroke-width="9">INTERNET</text><text textLength="695" lengthAdjust="spacingAndGlyphs" y="166" fill="url(#paint)" stroke="#130d24" stroke-width="5">INTERNET</text></g></svg>
+<div class="sub">A MOTION COMIC &nbsp; / &nbsp; 04:18</div>
+<button id="start" disabled>Loading…</button>
+<progress id="meter" value="0"></progress>
+<div id="status" role="status">Preparing the pages…</div>
+</div>
+</section>
+<aside id="readout" hidden></aside>
+<nav hidden id="bar">
+<button id="menu" title="Cover">☰</button><button id="previous" aria-label="Previous drawing" title="Previous drawing (←)">❮</button><button id="toggle" aria-label="Play or pause">Ⅱ</button>
+<button id="next" aria-label="Next drawing" title="Next drawing (→)">❯</button><output id="clock">0:00</output><input id="seek" aria-label="Position" type="range" min="0" max="258" value="0" step=".01">
+<span>4:18</span><button id="mute" title="Mute">Sound</button><button id="full" title="Fullscreen">⛶</button>
+</nav>
+<script src="score.js"></script><script src="story.js"></script><script src="lettering.js"></script><script src="film.js"></script>
+<script src="breach.js"></script><script src="player.js"></script></body></html>

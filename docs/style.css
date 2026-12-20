@@ -1,0 +1,39 @@
+*{box-sizing:border-box}body{margin:0;background:#060511;color:#fff4dc;font:14px Arial,sans-serif;overflow:hidden}body,section{height:100dvh;width:100vw}
+#stage,canvas,section,nav{position:absolute;inset:0;margin:auto}
+#stage{width:min(100vw,177.778dvh);height:min(100dvh,56.25vw);overflow:hidden}
+canvas{width:100%;height:100%}
+#gate{background:linear-gradient(90deg,#08051af2,#090419af 31%,transparent 75%),linear-gradient(#0805179c,transparent 26%,transparent 74%,#08051bc9)}
+header,nav{display:flex;align-items:center;justify-content:space-between}
+header{padding:4vh 4vw}header img{width:clamp(110px,13vw,190px)}
+.sys,#status,nav,.eyebrow,.sub{font: bold clamp(10px,1vw,14px) Consolas,monospace;letter-spacing:.13em}
+.sys i{display:inline-block;background:#54eeff;box-shadow:0 0 11px cyan;width:7px;height:7px;border-radius:50%}
+#hero{position:absolute;left:7vw;top:51%;transform:translateY(-50%);width:min(55vw,95vh)}
+svg{width:100%;display:block;overflow:visible;transform:rotate(-5deg);margin:1% 0 4%;filter:drop-shadow(0 6px 0 #060512)}
+text{font: 181px Impact,Haettenschweiler,'Arial Narrow',sans-serif;letter-spacing:-.025em;paint-order:stroke; text-anchor:start}
+.eyebrow{color:#83eeff}.sub{letter-spacing:.24em}
+button{color:inherit;background:none;border:none;cursor:pointer;font:inherit}button:hover{color:#61ecff}button:focus-visible{outline:2px solid cyan}
+#start{display:block;font:italic bold clamp(16px,1.5vw,23px) Arial,sans-serif;letter-spacing:.055em;background:#ffda83;color:#130e20;padding:.72em 2em;transform:skew(-8deg);box-shadow:4px 5px #eb265b;margin:8% 0 16px}
+#start:hover{background:#85faff}#start:disabled{cursor:wait;background:#9891aa}
+#meter{width:190px;height:5px;accent-color:#69faff}#status{letter-spacing:.02em;margin:8px 0}
+nav{top:auto;padding:32px 3vw 12px;gap:14px;background:linear-gradient(transparent,#050312ed);transition:opacity .25s}
+nav button{font-size:18px;min-height:40px}#mute{font-size:12px}input{min-width:32px;flex:1;accent-color:#62e3ff;cursor:pointer}
+[hidden]{display:none!important}.quiet,.quiet *{cursor:none}.quiet nav:not(:focus-within){opacity:0}
+@media(max-aspect-ratio:1/1){#hero{width:84vw;top:61%}#gate{background:linear-gradient(0deg,#070515 25%,transparent 70%)}.sys{font-size:9px}nav{gap:4px}#mute{display:none}}
+
+#readout{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#08061cee;padding:6px 14px;border-radius:3px;color:#ffda83;font:bold 13px Consolas,monospace;white-space:pre}
+#previous,#next{font-size:15px}
+@media(max-width:600px){nav button{padding:3px}nav{font-size:10px}nav span{display:none}}
+@media(max-aspect-ratio:1/1){#hero{top:69%}#gate{background:linear-gradient(0deg,#070515 22%,transparent 60%)}}
+@media(max-aspect-ratio:1/1){
+ body:has(#gate:not([hidden])) #stage{width:140dvh;height:78.75dvh;inset:0 auto auto calc(50vw - 98dvh)}
+ #gate{background:linear-gradient(#07051599,transparent 22%,transparent 42%,#070515aa 60%,#070515 78%)}
+}
+
+/* Clean 16:9 title plate for the video master. */
+.titleCard #start,.titleCard #meter,.titleCard #status,.titleCard .sys,.titleCard .sub{display:none}
+.titleCard #gate{background:linear-gradient(90deg,#08051ae0,#09041988 42%,transparent 72%),linear-gradient(#06041a55,transparent 52%,#08051b55)}
+.titleCard #hero{left:6.6vw;top:53%;width:55vw}
+.titleCard header{position:absolute;left:7.6vw;top:23vh;padding:0;transform:rotate(-5deg)}
+.titleCard header img{width:20vw}
+.titleCard .eyebrow{position:absolute;top:125%;left:7%;font:bold 1.03vw Consolas,monospace;letter-spacing:.23em;transform:rotate(-5deg)}
+.titleCard svg{filter:drop-shadow(0 .5vw 0 #060512)}
