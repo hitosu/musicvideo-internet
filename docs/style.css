@@ -10,12 +10,21 @@ header{padding:4vh 4vw}header img{width:clamp(110px,13vw,190px)}
 .sys,#status,nav,.eyebrow,.sub{font: bold clamp(10px,1vw,14px) Consolas,monospace;letter-spacing:.13em}
 .sys i{display:inline-block;background:#54eeff;box-shadow:0 0 11px cyan;width:7px;height:7px;border-radius:50%}
 #hero{position:absolute;left:7vw;top:51%;transform:translateY(-50%);width:min(55vw,95vh)}
-svg{width:100%;display:block;overflow:visible;transform:rotate(-5deg);margin:1% 0 4%;filter:drop-shadow(0 6px 0 #060512)}
+#hero>svg{width:100%;display:block;overflow:visible;transform:rotate(-5deg);margin:1% 0 4%;filter:drop-shadow(0 6px 0 #060512)}
 text{font: 181px Impact,Haettenschweiler,'Arial Narrow',sans-serif;letter-spacing:-.025em;paint-order:stroke; text-anchor:start}
 .eyebrow{color:#83eeff}.sub{letter-spacing:.24em}
 button{color:inherit;background:none;border:none;cursor:pointer;font:inherit}button:hover{color:#61ecff}button:focus-visible{outline:2px solid cyan}
-#start{display:block;font:italic bold clamp(16px,1.5vw,23px) Arial,sans-serif;letter-spacing:.055em;background:#ffda83;color:#130e20;padding:.72em 2em;transform:skew(-8deg);box-shadow:4px 5px #eb265b;margin:8% 0 16px}
+.cover-actions{display:flex;gap:clamp(14px,2vw,32px);margin:8% 0 16px;font-size:clamp(16px,1.5vw,23px);white-space:nowrap}
+#start{font:italic bold 1em Arial,sans-serif;letter-spacing:.055em;background:#ffda83;color:#130e20;padding:.72em 2em;transform:skew(-8deg);box-shadow:4px 5px #eb265b}
 #start:hover{background:#85faff}#start:disabled{cursor:wait;background:#9891aa}
+#youtube{display:flex;align-items:center;gap:.48em;padding:0 .85em;transform:skew(-8deg);border:2px solid currentColor;background:#0b081deb;color:#fff4dc;font-weight:bold;text-decoration:none}
+#youtube svg{width:1.45em;transform:skew(8deg)}
+#youtube:hover,#youtube:focus-visible{color:#85faff;background:#17102b}
+@media(max-width:410px),(max-height:355px){
+ #start{padding-inline:1em}
+ #youtube{padding-inline:.6em;gap:.35em}
+}
+@media(max-width:350px){#youtube span{display:none}}
 #meter{width:190px;height:5px;accent-color:#69faff}#status{letter-spacing:.02em;margin:8px 0}
 nav{top:auto;padding:32px 3vw 12px;gap:14px;background:linear-gradient(transparent,#050312ed);transition:opacity .25s}
 nav button{font-size:18px;min-height:40px}input{min-width:32px;flex:1;accent-color:#62e3ff;cursor:pointer}
@@ -32,13 +41,13 @@ nav button{font-size:18px;min-height:40px}input{min-width:32px;flex:1;accent-col
 }
 
 /* Clean 16:9 title plate for the video master. */
-.titleCard #start,.titleCard #meter,.titleCard #status,.titleCard .sys,.titleCard .sub{display:none}
+.titleCard .cover-actions,.titleCard #meter,.titleCard #status,.titleCard .sys,.titleCard .sub{display:none}
 .titleCard #gate{background:linear-gradient(90deg,#08051ae0,#09041988 42%,transparent 72%),linear-gradient(#06041a55,transparent 52%,#08051b55)}
 .titleCard #hero{left:6.6vw;top:53%;width:55vw}
 .titleCard header{position:absolute;left:7.6vw;top:23vh;padding:0;transform:rotate(-5deg)}
 .titleCard header img{width:20vw}
 .titleCard .eyebrow{position:absolute;top:125%;left:7%;font:bold 1.03vw Consolas,monospace;letter-spacing:.23em;transform:rotate(-5deg)}
-.titleCard svg{filter:drop-shadow(0 .5vw 0 #060512)}
+.titleCard #hero>svg{filter:drop-shadow(0 .5vw 0 #060512)}
 
 /* Keep the canvas, controls and reading cursor in one landscape coordinate space. */
 html:fullscreen{overflow:hidden}
