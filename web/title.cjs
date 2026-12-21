@@ -4,7 +4,8 @@ const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const fs=require('node:fs');
 (async()=>{
- const out=path.resolve('build/INTERNET-title.png');
+ const out=path.resolve('build/exports/INTERNET-title.png');
+ fs.mkdirSync(path.dirname(out),{recursive:true});
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
   const p=await b.newPage({viewport:{width:3840,height:2160}});

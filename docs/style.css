@@ -1,4 +1,6 @@
+:root{--comic-paper:#ebd5af}
 *{box-sizing:border-box}body{margin:0;background:#060511;color:#fff4dc;font:14px Arial,sans-serif;overflow:hidden}body,section{height:100dvh;width:100vw}
+body:has(#gate[hidden]){background:var(--comic-paper)}
 #stage,canvas,section,nav{position:absolute;inset:0;margin:auto}
 #stage{width:min(100vw,177.778dvh);height:min(100dvh,56.25vw);overflow:hidden}
 canvas{width:100%;height:100%}
@@ -16,9 +18,9 @@ button{color:inherit;background:none;border:none;cursor:pointer;font:inherit}but
 #start:hover{background:#85faff}#start:disabled{cursor:wait;background:#9891aa}
 #meter{width:190px;height:5px;accent-color:#69faff}#status{letter-spacing:.02em;margin:8px 0}
 nav{top:auto;padding:32px 3vw 12px;gap:14px;background:linear-gradient(transparent,#050312ed);transition:opacity .25s}
-nav button{font-size:18px;min-height:40px}#mute{font-size:12px}input{min-width:32px;flex:1;accent-color:#62e3ff;cursor:pointer}
+nav button{font-size:18px;min-height:40px}input{min-width:32px;flex:1;accent-color:#62e3ff;cursor:pointer}
 [hidden]{display:none!important}.quiet,.quiet *{cursor:none}.quiet nav:not(:focus-within){opacity:0}
-@media(max-aspect-ratio:1/1){#hero{width:84vw;top:61%}#gate{background:linear-gradient(0deg,#070515 25%,transparent 70%)}.sys{font-size:9px}nav{gap:4px}#mute{display:none}}
+@media(max-aspect-ratio:1/1){#hero{width:84vw;top:61%}#gate{background:linear-gradient(0deg,#070515 25%,transparent 70%)}.sys{font-size:9px}nav{gap:4px}}
 
 #readout{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#08061cee;padding:6px 14px;border-radius:3px;color:#ffda83;font:bold 13px Consolas,monospace;white-space:pre}
 #previous,#next{font-size:15px}
@@ -37,3 +39,32 @@ nav button{font-size:18px;min-height:40px}#mute{font-size:12px}input{min-width:3
 .titleCard header img{width:20vw}
 .titleCard .eyebrow{position:absolute;top:125%;left:7%;font:bold 1.03vw Consolas,monospace;letter-spacing:.23em;transform:rotate(-5deg)}
 .titleCard svg{filter:drop-shadow(0 .5vw 0 #060512)}
+
+/* Keep the canvas, controls and reading cursor in one landscape coordinate space. */
+html:fullscreen{overflow:hidden}
+body.sideways{position:fixed;left:100%;top:0;width:100dvh;height:100dvw;transform-origin:0 0;transform:rotate(90deg)}
+.sideways #stage{width:min(100dvh,177.778dvw);height:min(100dvw,56.25dvh)}
+.sideways #bar{padding:24px max(3dvh,env(safe-area-inset-bottom)) 8px max(3dvh,env(safe-area-inset-top));gap:10px}
+@media(pointer:coarse){
+ #bar button{min-height:44px;min-width:38px}
+ #seek,#volume{height:36px;touch-action:none}
+ #bar{padding-left:max(3vw,env(safe-area-inset-left));padding-right:max(3vw,env(safe-area-inset-right));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse) and (max-width:460px){
+ body:not(.sideways) #bar{gap:1px}
+ body:not(.sideways) #bar button{min-width:31px}
+}
+
+/* Keep the entire sound control inside the rotated player. */
+#sound{position:relative;display:flex;align-items:center}
+#soundButton{width:36px;padding:0}
+#soundButton svg{width:22px;height:22px;transform:none;filter:none;margin:auto}
+#soundButton[aria-expanded="true"]{color:#76faff}
+#soundButton .silent,#soundButton[data-level="low"] .loud,#soundButton[data-level="off"] .wave,#soundButton[data-level="off"] .loud{display:none}
+#soundButton[data-level="off"] .silent{display:block}
+#soundPanel{position:absolute;bottom:calc(100% + 6px);right:-6px;width:244px;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 14px;background:#100b19f7;border:1px solid #fff3ce66;border-radius:6px;box-shadow:0 4px 16px #05031280;font:700 12px Consolas,monospace;letter-spacing:0}
+#volume{width:100%;height:32px;margin:0;accent-color:#76faff}
+#level{width:4ch;text-align:right}
+#bar #mute{min-width:58px;padding:0 3px;color:#ffda83;font:inherit;border-left:1px solid #fff3ce40}
+#bar #mute:hover{color:#76faff}
+@media(max-width:340px){body:not(.sideways) #soundPanel{width:calc(100vw - 72px)}}

@@ -9,6 +9,7 @@
 <div id="stage">
 <canvas id="view"></canvas><canvas id="ink"></canvas>
 </div>
+<video id="cinema" playsinline muted disablepictureinpicture aria-hidden="true" hidden></video>
 <audio id="track" preload="auto" data-src="internet.m4a"></audio>
 <section id="gate">
 <header><a href="https://hitosu.github.io/" title="HITOSU"><img src="hitosu.webp" alt="HITOSU"></a><div class="sys"><i></i> WEBGL 2 &nbsp; / &nbsp; STEREO</div></header>
@@ -27,7 +28,22 @@
 <nav hidden id="bar">
 <button id="menu" title="Cover">☰</button><button id="previous" aria-label="Previous drawing" title="Previous drawing (←)">❮</button><button id="toggle" aria-label="Play or pause">Ⅱ</button>
 <button id="next" aria-label="Next drawing" title="Next drawing (→)">❯</button><output id="clock">0:00</output><input id="seek" aria-label="Position" type="range" min="0" max="258" value="0" step=".01">
-<span>4:18</span><button id="mute" title="Mute">Sound</button><button id="full" title="Fullscreen">⛶</button>
+<span>4:18</span>
+<div id="sound">
+<button id="soundButton" aria-label="Volume" title="Volume" aria-expanded="false" aria-controls="soundPanel">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+<path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
+<path class="wave" d="M16 9a5 5 0 0 1 0 6"/><path class="loud" d="M19 6a9 9 0 0 1 0 12"/>
+<path class="silent" d="m16 9 6 6m0-6-6 6"/>
+</svg>
+</button>
+<div id="soundPanel" role="group" aria-label="Sound controls" hidden>
+<input id="volume" aria-label="Volume" type="range" min="0" max="100" step="1" value="100">
+<output id="level" for="volume">100%</output>
+<button id="mute">Mute</button>
+</div>
+</div>
+<button id="full" title="Fullscreen">⛶</button>
 </nav>
-<script src="score.js"></script><script src="story.js"></script><script src="lettering.js"></script><script src="film.js"></script>
-<script src="breach.js"></script><script src="player.js"></script></body></html>
+<script src="score.js"></script><script src="story.js"></script><script src="meters.js"></script><script src="lettering.js"></script><script src="film.js"></script>
+<script src="breach.js"></script><script src="display.js"></script><script src="player.js"></script></body></html>

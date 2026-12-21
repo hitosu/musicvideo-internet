@@ -138,15 +138,17 @@ function breach(t,r){
   borderHeld=hold
  }
  if(t>=beatTime(568)){
-  const spill=growth(t,568,574);
+  const spill=growth(t,572,574);
   glint(1050,584,270,spill*(.23+.19*r.drive));
   printSprout(2,1093,544,483,-.15,capFade(t,572));
   printSprout(3,40,607,512,.16,capFade(t,573));
   printSprout(1,873,20,778,.05,spill);
  }
  ctx.drawImage(colony.canvas,0,0,1200,675);
+ // Keep the page prompt above the tendrils along the lower edge.
+ if(celAt('book',t)===1)box(story[scenes.at(-1).first][3],'center',(675+H)/2-48-24);
  // Keep both final sound lettering and end title in front of the incoming cap.
  const last=celAt('reader',t);
- if(last===1)type('BRRRIING!',847,436.5,81,paper,-.17);
- if(last===2)type('THE END?',606,337,137,paper,-.08);
+ if(last===1)type('BRRRIING!',425,226,62,paper,-.13);
+ if(last===2)type('THE END?',545,223,111,paper,-.08);
 }

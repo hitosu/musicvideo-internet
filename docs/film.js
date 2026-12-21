@@ -12,7 +12,8 @@ function shader(kind,src){
  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s
 }
 let rect,uv,light,plateFx,origin,ignition,slant;
-let edgeArt,stationArt,storyLight;
+let edgeArt,storyLight,phoneArt;
+const receiverArt={};
 function init(){
  if(!gl)throw Error('WebGL 2 unavailable. Enable hardware acceleration.');
  resize();
@@ -26,12 +27,12 @@ function init(){
  }`));
  gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,`
  precision highp float;
- uniform sampler2D art; uniform vec3 light;in vec2 coord;in vec2 local;uniform float slant;out vec4 color;
+ uniform sampler2D art,expressions; uniform vec3 light;in vec2 coord;in vec2 local;uniform float slant;out vec4 color;
  // Anchor effects to the ink in one 768 x 512 cell, before pan and crop.
- uniform vec4 plateFx;  // plate number, rotation, wave position, strength
+ uniform vec4 plateFx;  // plate number, rotation or ink opacity, wave position, strength
  uniform vec2 origin;
  uniform float ignition;
- uniform vec2 storyLight;
+ uniform vec3 storyLight;
  vec4 reel(vec4 base,vec2 p,vec2 axle,vec2 radius,float angle,vec2 size){
   vec2 d=(p-axle)/radius;
   float dist=dot(d,d);
@@ -41,114 +42,118 @@ function init(){
   vec4 spin=textureLod(art,coord+offset/size,0.);
   return mix(spin,base,smoothstep(.82,1.,dist));
  }
- // The cassette shell, ring and centre pin never turn. Only six lugs
- // rotate in the local plane of each aperture, under stationary lighting.
- vec4 spindle(vec4 ink,vec2 p,vec2 axle,vec2 axes,float angle,vec2 size){
-  vec2 d=(p-axle)/axes;
-  float r=length(d);
-  if(r>1.045||r<.53)return ink;
-  vec2 dir=d/r;
-  float yaw=atan(d.y,d.x)-angle;
-  float sector=mod(yaw+.523599,1.047198)-.523599;
-  vec2 q=vec2(cos(sector),sin(sector))*r;
-  float edge=max(abs(q.y)-.125,.735-q.x);
-  // Sample only fixed ink from the dark centre and the worn rim.
-  vec3 well=textureLod(art,coord+(dir*.58-d)*axes/size,0.).rgb;
-  vec3 rim=textureLod(art,coord+(dir*1.125-d)*axes/size,0.).rgb;
-  float grain=fract(52.982*fract(dot(floor(p),vec2(.06711,.00584))))-.5;
-  vec3 dark=mix(well,vec3(.016,.022,.056),.76)+grain*.037;
-  vec3 tooth=mix(vec3(.465,.396,.57),rim,.39)+grain*.115;
-  tooth+=vec3(.12,.14,.16)*(1.-smoothstep(.0,.047,abs(edge+.026)))*(.55-dir.y*.4);
-  vec3 metal=mix(dark,tooth,1.-smoothstep(-.024,.024,edge));
-  return mix(ink,vec4(metal,1.),smoothstep(.53,.69,r)*(1.-smoothstep(.985,1.045,r)));
+ // A drawn lifted corner gives way to the blank back of the leaf.
+ // The fold and its shadow travel over the spread, never over the desk.
+ vec4 leaf(vec4 page,vec2 p,float turn){
+  vec4 emptyPage=textureLod(art,coord+vec2(-.5,.5),0.);
+  float y=clamp((p.y-130.)/327.,0.,1.);
+  float edge=mix(614.-226.*y,90.+68.*(1.-y),turn);
+  float d=p.x-edge;
+  float shadow=1.-smoothstep(0.,47.,abs(d-19.));
+  float paper=smoothstep(118.,148.,p.y)*(1.-smoothstep(438.,460.,p.y));
+  vec4 clean=mix(page,emptyPage,smoothstep(-4.,3.,d));
+  clean.rgb*=1.-paper*shadow*.32*sin(turn*3.14159);
+  return mix(clean,emptyPage,smoothstep(.83,1.,turn));
  }
- // All three drawings share p18. Map Mira's actual portrait (69) onto
- // the lower right panel in both book poses, behind the thumb and torn paper.
- vec4 printedPanel(vec4 page,vec2 p,vec2 size,bool torn,inout float printMask){
-  vec2 q=p-vec2(378.,280.);
-  if(q.x<6.||q.x>250.||q.y<6.||q.y>167.)return page;
-  float t=clamp((q.y-9.)/145.,0.,1.);
-  float left=torn?16.:8.;
-  float right=(torn?226.:222.)+23.*t;
-  float u=(q.x-left)/(right-left);
-  float fold=pow(1.-clamp(u,0.,1.),7.);
-  float top=torn?9.:11.-3.5*u+1.4*fold;
-  float bottom=(torn?145.:146.)+6.*u+19.*fold;
-  float v=(q.y-top)/(bottom-top);
-  float edge=min(min(q.x-left,right-q.x),min(q.y-top,bottom-q.y));
-  if(edge<=0.)return page;
-  float thumb=torn?195.+.32*q.y+22.*smoothstep(14.,52.,q.y):
-                    213.+.008*pow(abs(q.y-12.),2.);
-  edge=min(edge,thumb-q.x);
-  if(torn){
-   float rip=16.+83.*exp(-q.y*.032);
-   rip+=18.*smoothstep(37.,45.,q.y)*(1.-smoothstep(45.,67.,q.y));
-   edge=min(edge,q.x-rip);
-  }
-  vec2 pos=vec2(13.+742.*u,30.+443.*v);
-  vec3 ink=textureLod(art,pos/size,1.65).rgb;
-  // Keep the warm desk lamp and subsequent cyan cast on the printed page.
-  ink*=torn?vec3(.74,.84,.98):vec3(.94,.81,.78);
-  ink+=vec3(.025,.009,.012)+.037*(fract(sin(dot(floor(p),vec2(12.9,78.2)))*43758.)-.5);
-  float cover=smoothstep(.0,1.25,edge);
-  if(torn){
-   // Preserve the luminous strands leading out of the paper into the hand.
-   float strand=smoothstep(.34,.57,page.g-page.r)*smoothstep(.45,.74,page.b);
-   float contact=max(1.-smoothstep(46.,60.,q.y),smoothstep(134.,180.,q.x));
-   cover*=1.-strand*contact*.72;
-  }
-  printMask=cover;
-  return mix(page,vec4(ink,1.),cover);
+ // The two poses on p35 share the same base. Expose the bare wheel by
+ // taking the unobstructed upper-left quadrant from the second pose.
+ vec4 phoneBase(vec2 p,vec2 q,vec2 size){
+  vec2 st=coord+(q-p)/size;
+  float adjacent=1.-smoothstep(0.,3.,max(q.x-469.,q.y-267.));
+  return mix(textureLod(art,st,0.),textureLod(art,st+vec2(.5,0.),0.),adjacent);
+ }
+ float fingerStop(vec2 p){
+  vec2 d=p-vec2(487.,315.);
+  return smoothstep(-1.,2.,d.x)*(1.-smoothstep(34.,37.,d.x))*
+   (1.-smoothstep(2.,5.,abs(d.y-.46*d.x)-.08*d.x));
  }
  void main(){
  vec4 c=texture(art,coord);
  if(local.x<max(slant,0.)-slant*local.y)discard;
  vec2 size=vec2(textureSize(art,0));
  vec2 p=fract(coord*2.)*size*.5;
- float a=plateFx.y,printMask=0.;
- if(plateFx.x==71.||plateFx.x==72.){
-  c=printedPanel(c,p,size,plateFx.x==72.,printMask);
- }else if(plateFx.x==11.){
-  c=spindle(c,p,vec2(267.6,211.5),vec2(31.6,30.9),a,size);
-  c=spindle(c,p,vec2(527.6,223.8),vec2(29.1,29.6),a*.94,size);
- }else if(plateFx.x==38.){
-  c=reel(c,p,vec2(55.,276.),vec2(36.,46.),a,size);
-  c=reel(c,p,vec2(127.,278.),vec2(30.,41.),a*1.13,size);
- }else if(plateFx.x==8.){
-  // Match the warmer telephone panel to the inks of the preceding studio shot.
-  float warm=smoothstep(.06,.46,c.r-c.b)*smoothstep(.05,.25,c.g-c.b);
-  c.rgb*=mix(vec3(.84,.90,1.),vec3(.71,.76,1.08),warm);
-  c.rgb+=vec3(.0,.006,.052)*c.r;
-  c=reel(c,p,vec2(625.,364.),vec2(7.,7.),a,size);
-  c=reel(c,p,vec2(680.,363.),vec2(7.,7.),a*.94,size);
- }else if(plateFx.x==9.){
-  c=reel(c,p,vec2(532.,400.),vec2(7.,9.),a,size);
-  c=reel(c,p,vec2(582.,395.),vec2(7.,9.),a*.94,size);
- }
- // Borrow lit panes from the reflected facade so every mullion and ripple
- // is made of the same printed marks as the rest of the street.
- if(plateFx.x==57.&&storyLight.y>0.&&p.x<290.&&p.y>300.){
-  vec2 d=vec2(0.);
-  if(abs(p.x-133.)<6.&&abs(p.y-340.)<11.)d=vec2(28.,-6.);
-  if(abs(p.x-180.)<6.&&abs(p.y-331.)<11.)d=vec2(-19.,3.);
-  if(abs(p.x-183.)<16.&&abs(p.y-385.)<27.)d=vec2(33.,-11.);
-  if(abs(p.x-268.)<6.&&abs(p.y-343.)<12.)d=vec2(16.,-5.);
-  if(d.x!=0.){
-   vec3 pane=textureLod(art,coord+d/size,0.).rgb;
-   float lit=smoothstep(.18,.74,pane.r-pane.b)*pane.r;
-   c.rgb+=storyLight.y*lit*vec3(.08,.82,1.);
+ float a=plateFx.y;
+ if(plateFx.x==139.){
+  // Undo the perspective of the wheel, rotate, then project back.
+  // Blend the sampled inks at the rim. The centre and stop stay fixed.
+  vec2 d=p-vec2(421.,299.);
+  vec2 dial=vec2(d.x,(d.y-.21*d.x)*81./49.);
+  float r=length(dial);
+  float ring=smoothstep(56.,60.,r)*(1.-smoothstep(98.,102.,r-.08*d.y));
+  float s=sin(a),cs=cos(a);
+  vec2 turn=mat2(cs,-s,s,cs)*dial;
+  vec2 q=vec2(421.,299.)+vec2(turn.x,.21*turn.x+turn.y*49./81.);
+  c=phoneBase(p,p,size);
+  if(ring>0.){
+   vec4 wheel=phoneBase(p,q-vec2(5.,10.)*fingerStop(q),size);
+   c=mix(c,wheel,ring*(1.-fingerStop(p)));
   }
  }
- // Keep cyan under the skin until the pulse reaches each wrist.
- if(plateFx.x==72.&&p.y>232.&&(p.x<205.||p.x>570.)){
-  vec2 hand=p.x<205.?vec2(p.x,p.y):vec2(768.-p.x,p.y);
-  float skin=smoothstep(228.,252.,p.y)*(1.-smoothstep(170.,210.,hand.x));
-  float veins=smoothstep(.06,.44,c.g-c.r)*smoothstep(.12,.35,c.b-c.r);
-  float path=length((hand-vec2(167.,280.))*vec2(.83,1.))/206.;
-  float wave=smoothstep(path-.10,path+.08,storyLight.x*1.3-.14);
-  vec3 warm=textureLod(art,coord-vec2(.5,0.),1.).rgb;
-  c.rgb=mix(c.rgb,warm*vec3(.78,.87,1.03),skin*veins*(1.-wave));
-  c.rgb+=vec3(.04,.37,.5)*skin*veins*wave*(1.-wave)*4.;
+ if(plateFx.x==38.){
+  c=reel(c,p,vec2(55.,276.),vec2(36.,46.),a,size);
+  c=reel(c,p,vec2(127.,278.),vec2(30.,41.),a*1.13,size);
+ }
+ if(plateFx.x==1.){
+  float sky=1.-smoothstep(110.,283.,p.y);
+  c.rgb*=mix(vec3(1.),vec3(.51,.57,.82),storyLight.x*sky);
+ }
+ if(plateFx.x==65.){
+  // Follow the pale elliptical strokes in the printed sky. Comparing
+  // across each arc keeps the black lattice and dish in silhouette.
+  vec2 d=(p-vec2(297.,90.))*vec2(1.,1.53);
+  float radius=length(d);
+  float front=1.-smoothstep(12.,77.,abs(radius-a));
+  if(front>0.&&radius>25.){
+   vec2 normal=normalize(d)*vec2(2.6,1.8)/size;
+   float flanks=max(textureLod(art,coord+normal,0.).g,textureLod(art,coord-normal,0.).g);
+   float line=smoothstep(.035,.19,c.g-flanks)*smoothstep(.22,.57,c.r);
+   float sky=smoothstep(.09,.32,c.b)*(1.-smoothstep(250.,325.,p.y));
+   vec2 dish=p-vec2(151.,246.);
+   sky*=smoothstep(1.,1.1,length(vec2(dish.x+1.23*dish.y,dish.y-1.23*dish.x)/vec2(120.,50.)));
+   c.rgb+=front*sky*(vec3(.17,.016,.045)+line*vec3(.73,.54,.35));
+  }
+ }
+ if(plateFx.x==95.&&p.y>=187.&&p.y<248.5){
+  // Borrow adjacent halftone ink only under the two baked-in pointers.
+  // Keep the scale ticks and bottom bezel fixed.
+  float x=p.x<410.?309.+(248.-p.y)*.65:579.6+(248.-p.y)*.56;
+  float width=mix(2.4,5.6,smoothstep(187.,242.,p.y));
+  float mask=1.-smoothstep(width,width+1.7,abs(x-p.x));
+  float scaleY=p.x<410.?187.4+.41*(p.x-349.):188.7+.41*(p.x-614.);
+  mask*=smoothstep(.45,1.2,p.y-scaleY);
+  // Below the arc, avoid sampling the neighbouring tick as a ghost.
+  vec2 sampleOffset=vec2(-15.,max(198.-p.y,0.));
+  if(mask>0.)c=mix(c,textureLod(art,coord+sampleOffset/size,0.),mask);
+ }
+ if(plateFx.x==130.&&a>0.){
+  // Change Mira's expression only. Keep the telephone, desk and meters
+  // registered to the original drawing through all four voices.
+  vec2 cell=vec2(mod(a-1.,2.),floor((a-1.)*.5));
+  float face=1.-smoothstep(.84,1.,length((p-vec2(401.,176.))/vec2(96.,125.)));
+  vec3 pose=textureLod(expressions,cell*.5+p/size,0.).rgb;
+  c.rgb=mix(c.rgb,pose*vec3(.95,.94,1.),face);
+ }
+ if(plateFx.x==106.&&p.y<218.&&p.x>340.){
+  // The customers are still listening. Only the speaker carries the signal.
+  float cyan=smoothstep(.08,.34,c.g-c.r);
+  c.rgb=mix(c.rgb,vec3(.20,.096,.135),cyan);
+ }
+ if(plateFx.x==122.&&storyLight.y>0.)c=leaf(c,p,storyLight.y);
+ if(plateFx.x==124.){
+  // Give each drawing two beats. The phone starts as the mushroom finishes.
+  vec4 blank=texture(art,coord-vec2(.5,0.));
+  float page=mix(storyLight.z,a,smoothstep(378.,390.,p.x));
+  c=mix(blank,c,page*smoothstep(212.,240.,p.y));
+ }
+ vec3 unlit=c.rgb;
+ // The underground plate was printed in copper, with only the cable
+ // contact in blue. Let the paper grain and black hatching break the light.
+ if(plateFx.x==93.){
+  float copper=smoothstep(.005,.084,c.g-c.b)*smoothstep(.12,.34,c.r-c.b);
+  float ink=smoothstep(.16,.86,c.r)*smoothstep(.06,.38,c.g);
+  float bed=smoothstep(85.,134.,p.y)*(1.-smoothstep(470.,560.,p.x));
+  vec3 fibre=vec3(.04,.77,1.)*(.20+.84*ink);
+  c.rgb=mix(c.rgb,fibre,copper*bed*smoothstep(.05,.44,ink));
  }
  float glow=smoothstep(.04,.55,c.b-c.r)*smoothstep(.18,.95,c.g);
  // Only inked cyan structures carry a pulse. Nothing is drawn across empty areas.
@@ -161,14 +166,33 @@ function init(){
  // Reveal light in the printed ink from the crack to the caps,
  // out from the vanishing point, or out through the crowd.
  if(ignition<1.){
-  float reach=plateFx.x==41.?(origin.y-p.y)/285.:length(p-origin)/480.;
-  if(plateFx.x==84.)reach=dot(abs(p-origin),vec2(1.,.86))/540.;
-  // The ink already glows before the real mushroom lights up.
-  float on=max(printMask,smoothstep(reach-.08,reach+.08,ignition*1.38-.29));
-  if(plateFx.x==84.||plateFx.x==83.){
-   float unlit=smoothstep(.09,.36,c.b-c.r)*(1.-on);
-   c.rgb=mix(c.rgb,vec3(.055,.044,.095)+c.rgb*.10,unlit);
-  }else c.rgb*=1.-glow*(1.-on)*.78;
+  float reach=length(p-origin)/510.;
+  if(plateFx.x==93.){
+   // The pulse travels along the main root before spreading to its tips.
+   vec2 d=p-origin;
+   float delay=abs(d.y-.09*d.x)*.42;
+   float fork=sin(p.y*.065+p.x*.017)*13.+sin(p.x*.081+p.y*.044)*7.;
+   reach=.07+.92*(length(d)+delay+fork)/515.;
+  }
+  if(plateFx.x==109.){
+   // Three districts wake independently. Save the near bank for the
+   // last four bars of the window shot.
+   float town=length((p-origin)*vec2(1.,2.4))/360.;
+   float bridge=.34+length((p-vec2(341.,255.))*vec2(1.,2.))/395.;
+   float farBank=.47+length((p-vec2(698.,230.))*vec2(1.,2.))/345.;
+   reach=min(town,min(bridge,farBank))+.49*smoothstep(280.,350.,p.y);
+  }
+  if(plateFx.x==106.)reach=length(p-origin)/80.;
+  if(plateFx.x==110.)reach=1.-p.y/512.+(p.x-560.)/1160.;
+  if(plateFx.x==135.)reach=p.x/638.;
+  if(plateFx.x==111.)reach=(p.x+512.-p.y)/1150.;
+  if(plateFx.x==112.)reach=p.x/780.;
+  float on=smoothstep(reach-.08,reach+.08,ignition*1.35-.18);
+  if(plateFx.x==110.&&p.y<325.&&p.x<535.)on=1.;
+  float cyan=smoothstep(.045,.28,c.b-c.r)*smoothstep(.035,.29,c.g-c.r);
+  vec3 dormant=vec3(.034,.021,.062)+c.rgb*.075;
+  if(plateFx.x==93.&&unlit.r>unlit.b)c.rgb=mix(unlit,c.rgb,on);
+  else c.rgb=mix(c.rgb,dormant,cyan*(1.-on));
   power=power*on+2.3*on*(1.-on);
  }
  color=vec4(c.rgb*light.x+vec3(.07,.62,1.)*glow*power,c.a*light.z);
@@ -177,24 +201,38 @@ function init(){
  gl.useProgram(pg);[rect,uv,light,plateFx,origin,ignition]=['rect','uv','light','plateFx','origin','ignition'].map(n=>gl.getUniformLocation(pg,n));
  slant=gl.getUniformLocation(pg,'slant');
  storyLight=gl.getUniformLocation(pg,'storyLight');
+ gl.uniform1i(gl.getUniformLocation(pg,'expressions'),1);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
 }
 async function texture(key){
  const img=new Image();img.src=window.localArt?.[key]||'art/'+key+'.webp';await img.decode();
  if(key==='s8')edgeArt=img;
- if(key==='p22')stationArt=img;
+ if(key==='p35')phoneArt=img;
+ if(receiverSheets.has(key))receiverArt[key]=img;
  const tex=textures[key]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+ clearPrintedPointers(key,img);
  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ if(key==='p38'){
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.activeTexture(gl.TEXTURE0)
+ }
  $('meter').value++;$('status').textContent='Inking pages  /  '+$('meter').value+' of '+$('meter').max;
 }
-function quad(key,id,x,y,w,h,gain=1,blue=0,alpha=1,zoom=1,dx=0,dy=0,fx=null,reverse=false){
+function quad(key,id,x,y,w,h,gain=1,blue=0,alpha=1,zoom=1,dx=0,dy=0,fx=null){
  gl.bindTexture(gl.TEXTURE_2D,textures[key]);
  // Each whisper sheet has four rows of wide strips, all other sheets use two.
  const row=key.startsWith('v')?.25:.5;
- const u=.489/zoom*Math.min(1,w*row/(.75*h)),v=u*1.5*h/w;
- const left=.25-u/2+dx,top=row/2-v/2+dy;
- gl.uniform4f(rect,x,y,w,h);gl.uniform4f(uv,(id%2)*.5+left+(reverse?u:0),Math.floor(id/2)*row+top,reverse?-u:u,v);
+ let u=.489/zoom*Math.min(1,w*row/(.75*h)),v=u*1.5*h/w;
+ let left=.25-u/2+dx,top=row/2-v/2+dy;
+ // Match the blinds, hanging lights and booths to cel 17. The two other
+ // scans have slightly different horizontal and vertical print scales.
+ if(fx?.id===81||fx?.id===82){
+  const [sx,sy,tx,ty]=fx.id===81?[1.0301,1.0252,.03,1.33]:[1.0304,1.0237,-.22,1.40];
+  left=(left-tx/1536)/sx;top=(top-ty/1024)/sy;
+  u/=sx;v/=sy
+ }
+ gl.uniform4f(rect,x,y,w,h);gl.uniform4f(uv,(id%2)*.5+left,Math.floor(id/2)*row+top,u,v);
  gl.uniform1f(slant,(fx?.slant??0)/w);
  gl.uniform1f(ignition,fx?.ignition??1);
  if(fx){
@@ -230,7 +268,7 @@ function camera(t){
 const stock=document.createElement('canvas');
 stock.width=stock.height=180;
 const brush=stock.getContext('2d');
-brush.fillStyle='#ebd5af';brush.fillRect(0,0,180,180);
+brush.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--comic-paper').trim();brush.fillRect(0,0,180,180);
 for(let k=0;k<3700;k++){
  brush.fillStyle=k%2?'#6f411312':'#ffffde38';
  brush.fillRect((k*83.53)%180,(k*37.11)%180,1.6,1)
@@ -239,7 +277,7 @@ const paperPattern=ctx.createPattern(stock,'repeat');
 function frame(t){
  clear();
  const {n,p,q,step}=camera(t),r=rhythm(t);
- gl.uniform2f(storyLight,growth(t,569,572),growth(t,34,35)*(1-growth(t,39,40)));
+ gl.uniform3f(storyLight,growth(t,0,27),growth(t,566,567),growth(t,569,571));
  const cx=p[0]+(q[0]-p[0])*step,cy=p[1]+(q[1]-p[1])*step;
  ctx.save();ctx.translate(600-cx,337.5-cy);
  ctx.fillStyle=paperPattern;ctx.fillRect(cx-1100,cy-650,2200,1300);ctx.restore();
@@ -249,26 +287,20 @@ function frame(t){
   panel(i,x,y,t,r)
  }
  breach(t,r);
- const fade=1-ease(t/.85);
- if(fade){ctx.fillStyle='rgba(7,4,19,'+fade+')';ctx.fillRect(0,0,1200,675)}
 }
 // Physical origins of the signal in each drawing (pixels from the cell's top left).
 const emitters={
- 3:[398,249],4:[185,391],5:[298,314],6:[321,233],7:[177,280],
- 10:[570,280],11:[268,212],12:[510,253],13:[419,282],14:[644,172],
- 15:[655,181],16:[511,230],18:[373,405],19:[639,358],20:[383,137],
- 22:[521,240],24:[438,105],25:[347,367],26:[464,326],27:[419,238],
- 28:[371,116],29:[76,282],30:[439,109],31:[354,284],32:[465,201],
- 33:[632,102],34:[500,360],35:[406,322],36:[382,226],40:[566,294],
- 41:[276,329],42:[402,369],43:[407,247],44:[394,194],
- 45:[658,143],46:[185,111],47:[416,291],48:[448,148],
- 50:[247,227],51:[391,264],52:[302,263],
- 53:[380,263],54:[200,205],56:[129,362],
- 57:[454,407],58:[381,370],59:[413,407],60:[366,234],
- 64:[445,315],67:[628,113],68:[377,199],69:[570,177],72:[395,289],83:[536,235],84:[385,181],85:[359,289],86:[438,327]
+ 5:[298,314],6:[321,233],7:[177,280],
+ 18:[373,405],19:[639,358],20:[383,137],
+ 25:[347,367],26:[464,326],29:[76,282],31:[354,284],32:[465,201],
+ 33:[632,102],40:[566,294],43:[407,247],54:[200,205],56:[129,362],
+ 57:[454,407],58:[381,370],69:[570,177],93:[62,279],94:[267,233],
+ 106:[471,383],107:[319,244],108:[374,369],109:[505,237],110:[560,289],111:[70,401],
+ 112:[40,308],117:[271,165],118:[271,165],
+ 119:[271,165],120:[271,165],124:[509,406],132:[254,146],135:[55,379],136:[202,339],148:[518,231]
 };
-// Ranges are in musical beats. Only cyan ink is affected.
-const lightCues={41:[176,185],42:[448,453],43:[472,476],47:[384,394],50:[208,216],51:[160,170],52:[358,361],53:[416,422],59:[160,173],60:[176,186],72:[568,571],83:[293,296]};
+const lightCues={43:[472,476],93:[144,159],94:[160,173],106:[281,286],108:[304,306],109:[336,384],
+ 110:[384,400],111:[400,416],117:[512,519],135:[535,543],136:[544,551]};
 function panel(scene,x,y,t,r){
  const {at:start,plate:set}=scenes[scene],end=scenes[scene+1]?.at??score.duration;
  const i=cueAt(scene,t),[at,id,action,caption]=story[i],last=story[i+1]?.[0]??score.duration;
@@ -277,75 +309,93 @@ function panel(scene,x,y,t,r){
  const cel=celAt(action,t);
  let plate=fullPage.has(action)?id:set;
  let focus=inserts[action],picture=id;
- if(action==='air'&&!cel)picture=88;
- if(action==='wire'&&cel===1)picture=85;
- if(action==='signal'&&cel)plate=83;
+ if(action==='studio'&&cel)picture=113;
+ if(action==='sync')focus=inserts.carrier;
+ if(action==='question'&&cel)plate=106;
+ if(action==='lines'&&cel)picture=134;
+ if(action==='caller')plate=cel?130:114;
+ if(['dial','caller','carrier'].includes(action))picture=id+cel;
+ if(action==='listen'){
+  // The question gives way to a silent reaction, then a detail in the same panel.
+  plate=[130,131,145,146,146,146][cel];
+  if(cel>=4){focus=inserts.earpiece;picture=cel===4?147:148}
+ }
+ if(action==='ear'&&cel===2)picture=89;
+ if(action==='earth')plate=117+cel;
+ if(action==='book')plate=cel<2?121:122;
  if(set===17&&!fullPage.has(action)){
   plate=dinerPose(t);
-  if((action==='turn'&&t>=dinerTurn)||(action==='chorus'&&t<beatTime(316)))focus=null
+  if(action==='turn'&&t>=groupCry.start_s)focus=null;
+  if(action==='chorus'&&t<beatTime(316))focus=null
  }
- if(action==='cut'&&cel)picture=86;
- if(action==='carrier')picture=11;
- if(action==='sync')plate=t>=dataBurst.start_s?84:68;
- const flash=['storm','climb'].includes(action)?pulse([1.3,1.49,5.4],a,12):0;
+ const flash=action==='storm'?pulse([1.3,1.49,5.4],a,12):0;
  const shine=.08+.17*r.bell+.24*r.sequence+.18*r.pluck+.17*r.echo+.09*r.tick+.17*r.drive;
 
- const dark=[37,38,46,49].includes(plate);
+ const dark=[37,38,49].includes(plate);
  function drawing(pic,l,b,w,h,time,phase,gain,tilt=0){
   const range=lightCues[pic];
   let ignition=range?clamp((t-beatTime(range[0]))/(beatTime(range[1])-beatTime(range[0]))):1;
-  if(pic===68)ignition=clamp((t-syncTone.start_s)/.25);
-  if(pic===84)ignition=clamp((t-dataBurst.start_s)/(dataBurst.end_s-dataBurst.start_s));
+  if(pic===93)ignition=.12+.78*ignition;
+  if(pic===112)ignition=growth(t,448,463);
   const fx={id:pic,slant:tilt,ignition,source:emitters[pic]||[0,0],
-   angle:time*(action==='replay'?1.55:action==='sync'?6.3:3.1),
-   travel:time*(pic===22?310:pic===45?-142:142),strength:emitters[pic]?(.74+.31*r.sequence+.23*r.lead+.28*r.pluck):0};
-  // Registered pairs hold still across the swap. Preserve the ON AIR sign,
-  // the tower beacon, the dinner table and the four input plugs.
+   angle:pic===124?growth(t,567,569):time*3.1,
+   travel:time*142,strength:emitters[pic]?(.74+.31*r.sequence+.23*r.lead+.28*r.pluck):0};
   const drift=phase-.5;
   let crop=[1.11,(scene%2?1:-1)*drift*.026,-drift*.044-.018*r.bend];
-  if([55,56,69].includes(pic))crop=[1.01,0,0];
-  if(pic===71||pic===72)crop=[1,0,-.045];
-  if(pic===8||pic===45)crop=[1.025,drift*.012,-drift*.009];
-  if(pic===65)crop=[1.015,drift*.006,-.009];
-  if([60,66,67,68].includes(pic))crop=[1.025,drift*.012,-.027];
-  if(pic>=73&&pic<=80)crop=pic>=77?[1.01,0,-.019]:[1.025,drift*.014,-.026];
+  if([55,56,69,65,58].includes(pic)||pic>=89)crop=[1.01,0,0];
+  if(pic===2)crop=[1,0,0];
+  if(pic>=121&&pic<=124)crop=[1,0,.04];
+  // Keep the loose fingertips at the bottom of the studio cels outside
+  // both crops, including the switch to the receiver close-up.
+  if([114,130,131,145,146].includes(pic))crop=w===W?[1.04,.006,-.044]:[1.10,.018,-.046];
+  if(pic>=97&&pic<=104)crop=[1.01,0,-.019];
   if([17,81,82].includes(pic))crop=[1.01,0,-.013];
-  if(pic===63||pic===88)crop=[1.015,0,-.009];
-  if(pic===58||pic===85)crop=pic===85?[1.061,-.007,-.007]:[1.06,0,0];
-  if([83,84,86,87].includes(pic))crop=[1.015,0,-.019];
-  const uvMap=quad('p'+Math.ceil(pic/4),(pic-1)%4,x+l,y+b,w,h,gain,shine,1,...crop,fx);
+  if(pic===65){
+   // Three broadcasts, one every four beats.
+   const bar=t<beatTime(296)?292:t<beatTime(300)?296:300;
+   fx.angle=510*clamp((t-beatTime(bar))/(beatTime(bar+4)-beatTime(bar)))
+  }
+  if(pic>=153&&pic<=156)crop=[1,0,-.006];
+  if(pic===130){
+   const listening=action==='mic'||action==='reply';
+   fx.angle=listening?whispersAt.findLastIndex(({ee})=>t>=ee+.15)+1:0
+  }
+  if(pic===139){
+   crop=[1.87,.018,.091];
+   fx.angle=dialPose(t).angle
+  }
+  if(pic===132)crop=[1.01,0,-.036];
+  if(pic===112)crop=[1.01,0,-.034];
+  // The caller’s eyes are painted into each pose. Preserve the artist’s inks.
+  const lightGain=pic>=141&&pic<=144?0:shine;
+  const uvMap=quad('p'+Math.ceil(pic/4),(pic-1)%4,x+l,y+b,w,h,gain,lightGain,1,...crop,fx);
   ctx.save();ctx.translate(l,b);outline(0,0,w,h,tilt);ctx.clip();
   ctx.clearRect(0,0,w,h);ctx.transform(...uvMap);
-  if(gain>.4&&(pic!==38||action!=='listen'))details(pic,time,phase,r,fx.source,t);
+  if(gain>.4)details(pic,time,phase,r,fx.source,t);
   ctx.restore();
  }
  gl.enable(gl.SCISSOR_TEST);
  gl.scissor(Math.floor(x*cv.width/1200),Math.floor((675-y-H)*cv.height/675),Math.ceil(W*cv.width/1200),Math.ceil(H*cv.height/675));
  ctx.save();ctx.translate(x,y);
  drawing(plate,0,0,W,H,plate===set?age:a,plate===set?pan:m,(dark ? .64 : plate===40 ? .78 : 1)+flash*.62);
- function sprite(k,l,b,w,glow=shine,reverse=false){
-  quad('s'+(1+Math.floor(k/4)),k%4,x+l,y+b-w/1.5,w,w/1.5,1,glow,1,1,0,0,null,reverse)
+ function sprite(k,l,b,w,glow=shine){
+  quad('s'+(1+Math.floor(k/4)),k%4,x+l,y+b-w/1.5,w,w/1.5,1,glow)
  }
  const bob=Math.sin(t*2.4)*4,drift=(pan-.5)*64;
  switch(action){
- case 'storm':sprite(0,-165+drift,264,490);sprite(1,100+m*820,235-m*125,185);break;
- case 'birds':{
-  // The whole flock banks on one attack. Its beaks lead on both legs.
-  const bank=beatTime(22);
-  const along=cel?clamp((t-bank)/(last-bank)):clamp(a/(bank-at));
-  const left=cel?424-1050*along:-390+814*along;
+ case 'storm':case 'poles':{
   sprite(0,-165+drift,264,490);
-  sprite(1,left,342-83*u+20*Math.sin(u*7),334+160*u,shine,!!cel);break
+  // One continuous pass. The flock clears the frame before the wire insert.
+  const flight=(t-beatTime(0))/(beatTime(15)-beatTime(0));
+  if(flight>0&&flight<1)sprite(1,-288+flight*(W+288),322-133*flight+11*Math.sin(flight*6),282);
+  break
  }
- case 'pick':case 'answer':case 'ear':case 'first':
-  sprite(action==='first'?18:16+Number(action!=='pick'||cel===2),330+drift,655+bob,1010);break;
+ case 'pick':case 'answer':case 'ear':case 'dial':
+  sprite((action==='dial'||action==='ear'&&cel)?18:16+Number(action!=='pick'||cel===2),330+drift,655+bob,1010);break;
  case 'mouth':sprite(18+cel,65,661,1060);break;
- case 'listen':sprite(12+cel,200+drift,670+bob,1040);break;
- case 'warn':sprite(24+cel,200+drift,670+bob,1040);break;
- case 'taken':sprite(26+cel,310,670,1030);break;
+
  }
- // Weather belongs to the location, behind the inset and the lettering.
- if([1,21,57,65,66,67,83,87].includes(plate))rain(age+scene*17);
+ if([1,57,65,96,110].includes(plate))rain(age+scene*17);
  function outline(l,b,w,h,slope){
   ctx.beginPath();ctx.moveTo(l+Math.max(0,slope),b);
   ctx.lineTo(l+w,b);ctx.lineTo(l+w,b+h);
@@ -361,20 +411,23 @@ function panel(scene,x,y,t,r){
   ctx.restore()
  }
  function whispers(){
-  const tape=action==='replay';
-  const active=tape?splitAt.findLastIndex(at=>t>=at):
+  const split=action==='line';
+  const active=split?splitAt.findLastIndex(at=>t>=at):
    whispersAt.findIndex(({ee,end})=>t>=ee&&t<end);
   const w=302,h=100;
   for(let j=0;j<4;j++){
    if(t<splitAt[j])continue;
    const vowel=vowelAt(j,t);
-   const l=(tape?758:47)+(j%2?9:-9),b=107+j*115;
-   const gain=vowel?1.19+.13*r.kick:j===active?.94:tape?.76:.62;
+   const l=(split?758:47)+(j%2?9:-9),b=107+j*115;
+   const gain=vowel?1.19+.13*r.kick:j===active?.94:split?.76:.62;
    quad(vowel?'v2':'v1',2*j+Number(vowel==='ah'),x+l,y+b,w,h,gain,0,1,1.035);
    ctx.clearRect(l,b,w,h);
    ctx.strokeStyle=black;ctx.lineWidth=14;ctx.strokeRect(l,b,w,h);
    ctx.strokeStyle=j===active?blue:paper;ctx.lineWidth=5;ctx.strokeRect(l,b,w,h);
-   ctx.strokeStyle=black;ctx.lineWidth=2;ctx.strokeRect(l+3,b+3,w-6,h-6)
+   ctx.strokeStyle=black;ctx.lineWidth=2;ctx.strokeRect(l+3,b+3,w-6,h-6);
+   // Keep MI through the breath, then give RA the same reading time.
+   const {ee,ah}=whispersAt[j];
+   if(t>=ee&&t<ah+(ah-ee))whisperBalloon(l+w,b+h/2,t<ah?'MI...':'...RA!')
   }
  }
  const active=voices.indexOf(action);
@@ -383,13 +436,22 @@ function panel(scene,x,y,t,r){
   voices.forEach((_,j)=>{
    const [l,b,w,h]=windows[j],pic=callSlots[j][1]+celAt(voices[j],t);
    inset(pic,windows[j],j>active ? .24 : j===active ? 1.08 : .89,age,pan);
-   if(j<=active)locator(j,l,b+h,j===active)
+   if(j<=active)listenerTag(j,l,b+h,j===active)
   })
+ }else if(action==='fork'){
+  for(let j=0;j<4;j++)if(t>=beatTime(176+j*3))inset(125+j,windows[j],1,age,pan)
+ }else if(action==='signal'){
+  inset(107,[595,262,466,303])
  }else if(action==='tokyo'){
   inset(cel===2?56:id,focus);
   if(cel)inset(54,inserts.tokyoPhone)
  }else if(focus)inset(picture,focus);
- if(action==='replay'||action==='mic'||action==='reply')whispers();
+ if(action==='sync'){
+  // Keep the caller in the same panel. Cut only the liquid in the cup.
+  const splash=t<dataBurst.start_s?0:t<beatTime(426)?1:t<beatTime(427)?2:3;
+  inset(153+splash,inserts.coffee)
+ }
+ if(action==='line'||action==='mic'||action==='reply')whispers();
  if(action==='rupture'){
   // The first mushrooms belong to the picture. Only later colonies break the frame.
   const burst=capFade(t,432)*(1-capFade(t,438));
@@ -401,5 +463,5 @@ function panel(scene,x,y,t,r){
  ctx.beginPath();ctx.rect(3,3,W-6,H-6);ctx.clip();
  const width=lettering(action,a,u,r,caption,i,cel,t);
  ctx.restore();
- if(t>=beatTime(488)&&width)captionInk(t,scene,width)
+ if(t>=beatTime(488)&&t<beatTime(560)&&width)captionInk(t,scene,width)
 }

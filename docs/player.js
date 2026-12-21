@@ -1,19 +1,25 @@
 const titleOnly=new URLSearchParams(location.search).has('title');
 const start=$('start'),bar=$('bar'),gate=$('gate'),seek=$('seek');
+const sound=$('sound'),soundButton=$('soundButton'),soundPanel=$('soundPanel'),volume=$('volume'),mute=$('mute');
+let audibleLevel=audio.volume||1;
 let reading=-1,turn=null;
 let end=false,timer,lastTime=-1;
 function controls(){
  document.body.classList.remove('quiet');clearTimeout(timer);
- if(!menu&&(!audio.paused||end))timer=setTimeout(()=>document.body.classList.add('quiet'),2400)
+ if(!menu&&soundPanel.hidden&&(!audio.paused||end))timer=setTimeout(()=>document.body.classList.add('quiet'),2400)
 }
 function run(){
- reading=-1;turn=null;$('readout').hidden=true;lastTime=-1;menu=false;gate.hidden=true;bar.hidden=false;resize();
+ const expand=menu&&mobileScreen;
+ reading=-1;turn=null;$('readout').hidden=true;lastTime=-1;menu=false;gate.hidden=true;bar.hidden=false;fitPlayer();
  if(end||audio.ended){audio.currentTime=0;end=false}
  audio.play().catch(e=>{if(e.name!=='AbortError'){home();$('status').textContent=e.message}});
+ if(expand)void fullscreen(true);
  controls()
 }
 function home(){
- reading=-1;turn=null;$('readout').hidden=true;audio.pause();menu=true;gate.hidden=false;bar.hidden=true;resize();controls();
+ if(!soundPanel.hidden)showSound(false);
+ reading=-1;turn=null;$('readout').hidden=true;audio.pause();menu=true;gate.hidden=false;bar.hidden=true;fitPlayer();controls();
+ if(mobileScreen&&(nativeFull()||windowMode))void fullscreen();
  start.textContent=end?'▶  REPLAY':audio.currentTime?'▶  RESUME':'▶  PLAY FILM'
 }
 function toggle(){if(menu||audio.paused)run();else audio.pause()}
@@ -27,7 +33,9 @@ function stepPanel(delta){
  const target=Math.max(0,Math.min(current+delta,story.length-1));
  const [begin,,id]=story[target];
  const next=story[target+1]?.[0]??score.duration;
- const t=begin+(next-begin)*(id==='turn'?.84:id==='chorus'?.18:id==='reader'?.79:['truck','diner','tv','cop','appeal','warn','listen','mouth','taken','tokyo','alone','reader','convert'].includes(id)?.68:.46);
+ const hold={turn:.84,chorus:.18,reader:.79,earth:.69,listen:.26,fork:.74,ear:.82};
+ const late=['truck','diner','tv','cop','studio','caller','mouth','tokyo','convert'];
+ const t=begin+(next-begin)*(hold[id]??(late.includes(id)?.68:.46));
  go(t);reading=target;
  if(sceneOf[current]!==sceneOf[target])turn={from:time,to:t,at:now};
  const label=$('readout');label.hidden=false;
@@ -49,14 +57,10 @@ function draw(t){
  }
  requestAnimationFrame(draw)
 }
-function fullscreen(){
- if(document.fullscreenElement)document.exitFullscreen();
- else document.documentElement.requestFullscreen?.()
-}
 async function boot(){
  try{
   init();
-  const keys=Object.entries(atlasCounts).flatMap(([prefix,length])=>Array.from({length},(_,i)=>prefix+(i+1)));
+  const keys=titleOnly?['p1','s2','s3','s6','p33']:atlasKeys;
   $('meter').max=keys.length;
   const art=keys.map(texture);
   if(titleOnly){
@@ -82,23 +86,63 @@ async function boot(){
   $('meter').hidden=true;$('status').textContent='';start.disabled=false;home();requestAnimationFrame(draw)
  }catch(e){$('status').textContent=e.message;start.textContent='RETRY';start.disabled=false;start.onclick=()=>location.reload();console.error(e)}
 }
-start.onclick=run;$('menu').onclick=home;$('toggle').onclick=toggle;$('full').onclick=fullscreen;
-$('mute').onclick=()=>{audio.muted=!audio.muted;$('mute').textContent=audio.muted?'Muted':'Sound'};
+start.onclick=run;$('menu').onclick=home;$('toggle').onclick=toggle;fullButton.onclick=()=>fullscreen();
+function showSound(open){
+ soundPanel.hidden=!open;
+ soundButton.setAttribute('aria-expanded',String(open));
+ controls()
+}
+function syncVolume(){
+ if(audio.volume>0)audibleLevel=audio.volume;
+ const percent=audio.muted?0:Math.round(audio.volume*100);
+ volume.value=percent;
+ volume.setAttribute('aria-valuetext',percent+'%');
+ $('level').textContent=percent+'%';
+ mute.textContent=percent?'Mute':'Unmute';
+ soundButton.dataset.level=percent>50?'high':percent?'low':'off';
+ soundButton.title=percent?'Volume: '+percent+'%':'Volume: muted'
+}
+soundButton.onclick=()=>showSound(soundPanel.hidden);
+volume.oninput=()=>{
+ audio.volume=volume.valueAsNumber/100;
+ audio.muted=audio.volume===0;
+ syncVolume()
+};
+mute.onclick=()=>{
+ if(!audio.volume)audio.volume=audibleLevel;
+ audio.muted=!audio.muted;
+ syncVolume()
+};
+audio.addEventListener('volumechange',syncVolume);
+syncVolume();
+document.addEventListener('click',e=>{
+ if(soundPanel.hidden||sound.contains(e.target))return;
+ showSound(false);
+ // Dismiss the panel without also pausing the movie.
+ if($('stage').contains(e.target))e.stopPropagation()
+},true);
+sound.addEventListener('focusout',e=>{
+ if(e.relatedTarget&&!sound.contains(e.relatedTarget))showSound(false)
+});
 audio.onplay=()=>{$('toggle').textContent='Ⅱ';controls()};
 audio.onpause=()=>{$('toggle').textContent='▶';controls()};
 audio.onended=()=>{
  // Keep the final panel on screen until replay, seeking or Escape.
- end=true;lastTime=-1;clearTimeout(timer);
+ showSound(false);end=true;lastTime=-1;clearTimeout(timer);
  if(bar.contains(document.activeElement))document.activeElement.blur();
  document.body.classList.add('quiet')
 };
 seek.oninput=()=>go(+seek.value);
 $('stage').onclick=()=>{if(!menu)toggle()};
-bar.addEventListener('click',e=>e.target.blur());
+bar.addEventListener('click',e=>{
+ if(e.detail&&soundPanel.hidden)e.target.closest('button,input')?.blur()
+});
 window.addEventListener('pointermove',controls);window.addEventListener('pointerdown',controls);
-window.onresize=()=>{if(loaded){resize();lastTime=-1}};
 window.onkeydown=e=>{
- if(!loaded||e.target.tagName==='BUTTON'&&e.code==='Space')return;
+ if(!soundPanel.hidden&&e.key==='Escape'){
+  e.preventDefault();showSound(false);soundButton.focus();return
+ }
+ if(e.target===volume||!loaded||e.target.tagName==='BUTTON'&&e.code==='Space')return;
  if(e.code==='Space'){e.preventDefault();toggle()}
  if(menu)return;
  if(e.key==='Escape')home();

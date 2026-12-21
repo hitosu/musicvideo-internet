@@ -13,7 +13,7 @@ function asset(name) {
 }
 
 const html = fs.readFileSync(asset('index.html'), 'utf8');
-const scripts = ['score', 'story', 'lettering', 'film', 'breach', 'player'];
+const scripts = ['score', 'story', 'meters', 'lettering', 'film', 'breach', 'display', 'player'];
 const context = vm.createContext({});
 for (const name of scripts) {
   const filename = name + '.js';
@@ -25,8 +25,10 @@ for (const name of ['style.css', 'hitosu.webp', 'internet.m4a']) {
   asset(name);
   assert(html.includes('="' + name + '"'), 'Missing relative asset: ' + name);
 }
-const counts = vm.runInContext('atlasCounts', context);
-for (const [prefix, count] of Object.entries(counts)) {
-  for (let i = 1; i <= count; i++) asset('art/' + prefix + i + '.webp');
+const keys = vm.runInContext('atlasKeys', context);
+assert.equal(new Set(keys).size, keys.length, 'Duplicate texture sheet');
+for (const key of keys) asset('art/' + key + '.webp');
+for (const [, picture] of vm.runInContext('story', context)) {
+  assert(keys.includes('p' + Math.ceil(picture / 4)), 'Missing picture ' + picture);
 }
-console.log('Verified the web player and all texture sheets', counts);
+console.log('Verified the web player and ' + keys.length + ' texture sheets');
