@@ -271,7 +271,7 @@ function lettering(id,a,u,r,cap,i,cel,t){
  if(id==='first')type('KLIK!',263,414,96*pop,blue,-.2);
  if(id==='sync')type(t<dataBurst.start_s?'EEEEEE':'KSSSHHH',251,514,70,'#92feff',-.07);
  if((id==='turn'||id==='chorus')&&t>=groupCry.start_s&&t<beatTime(316))groupBalloon();
- if(id==='listen'&&cel===1)bubble('MARA!',270,200,1,true,true);
+ if(id==='listen'&&cel===1)bubble('MIRA!',270,200,1,true,true);
  if(id==='listen'&&cel===2)bubble('WHO IS THIS?',270,166);
  if(id==='appeal'&&cel)bubble('KNOW THIS VOICE?',258,202,.88);
  if(id==='tape')type('KLAK!',821,459,67*pop,'#ffda83',-.19);

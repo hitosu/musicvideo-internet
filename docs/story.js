@@ -14,7 +14,7 @@ const story=[
  [62,6,'answer'],
  [67,7,'ear'],
  [74,37,'first'],
- [80,9,'studio','DJ MARA VALE HOSTED THE LATE SHOW FOR LONELY LISTENERS.'],
+ [80,9,'studio','DJ MIRA VALE HOSTED THE LATE SHOW FOR LONELY LISTENERS.'],
  [96,8,'lines','FOUR CALLS CAME IN AT ONCE.'],
  [105,62,'tape'],
  [112,11,'reel','ONE VOICE WHISPERED HER NAME ON ALL FOUR LINES.'],
@@ -30,14 +30,14 @@ const story=[
  [246,73,'diner'],
  [254,75,'tv','NONE OF THEM HAD CALLED.'],
  [262,79,'cop'],
- [272,61,'appeal','MARA ASKED HER LISTENERS FOR HELP.'],
+ [272,61,'appeal','MIRA ASKED HER LISTENERS FOR HELP.'],
  [284,63,'air','SHE PLAYED THE TAPE ON THE AIR.'],
  [292,65,'signal'],
- [304,64,'turn','THEY ANSWERED IN MARA’S VOICE.'],
+ [304,64,'turn','THEY ANSWERED IN MIRA’S VOICE.'],
  [312,18,'chorus'],
  [320,46,'warn'],
  [328,20,'mass'],
- [336,21,'climb','MARA HAD TO GET DSS OFF THE AIR.'],
+ [336,21,'climb','MIRA HAD TO GET DSS OFF THE AIR.'],
  [350,23,'cut'],
  [358,52,'unplugged'],
  [368,66,'relief','DSS WENT SILENT. THE TOWN KEPT TALKING.'],
@@ -134,7 +134,7 @@ const inserts={
 };
 const voices=['truck','diner','tv','cop'];
 const windows=[[122,102,422,230],[576,102,422,230],[122,359,422,230],[576,359,422,230]];
-// First the tape resolves into four voices. Then Mara singles them out by ear.
+// First the tape resolves into four voices. Then Mira singles them out by ear.
 const splitAt=[194,196,200,204].map(beatTime);
 // A short 'ee', a rest under the snare, then 'ah' on the syncopated kick.
 // The fourth pair continues the pattern under the synth pickup.

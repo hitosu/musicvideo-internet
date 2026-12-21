@@ -2,7 +2,7 @@
 
 A WebGL2 motion comic set to the original mix of **INTERNET** by HITOSU. One chapter, 17 scenes, 58 picture cues and a running time of 4:18.
 
-Bell County, October 1986. Four calls come in at once on the late show at DSS Radio, named for HITOSU’s *Deep Space Surveillance*. When DJ Mara Vale slows the tape down, she recognizes the voices of four regular listeners. None of them called. Mara plays the recording on the air to find out who did.
+Bell County, October 1986. Four calls come in at once on the late show at DSS Radio, named for HITOSU’s *Deep Space Surveillance*. When DJ Mira Vale slows the tape down, she recognizes the voices of four regular listeners. None of them called. Mira plays the recording on the air to find out who did.
 
 ## Watch the film
 
@@ -74,20 +74,20 @@ Beat 0 marks the first attack. The build script takes the quarter-note grid from
 | --- | --- | --- |
 | 0:00–0:22 | Pulse, sixteenth notes and the first riff | The crows turn. Lights appear in the reflection of a dark street. A drop of water hides the first hint of a mushroom. |
 | 0:22–0:36 | Bell lead and “Internet” | A phone on Cedar Street rings after the lines go dead. |
-| 0:36–1:46 | Riffs, sustained lead and plucked notes | Mara records the calls. Beneath Main Street, blue filaments connect the severed wires to a glowing seam. A second town comes into view. At half speed one voice splits into four. |
+| 0:36–1:46 | Riffs, sustained lead and plucked notes | Mira records the calls. Beneath Main Street, blue filaments connect the severed wires to a glowing seam. A second town comes into view. At half speed one voice splits into four. |
 | 1:46–2:01 | Four repetitions of “Internet” | Each listener's panel lights up in turn. Each head turns on “net”. |
-| 2:01–2:15 | Melody returns | Mara pushes the fader up. The DSS Radio beacon lights up and an inverted transmitter answers. |
+| 2:01–2:15 | Melody returns | Mira pushes the fader up. The DSS Radio beacon lights up and an inverted transmitter answers. |
 | 2:15–2:30 | Four repetitions of “It's us connecting voice” | The diners turn together. On “voice” their mouths open in unison. A single balloon carries the next “IT’S US!!!”. |
-| 2:30–3:12 | Modem, vocal fragments and sync tone | Mara cuts the transmission. The reflection breaks. The two water towers align on the sync tone, then the data burst lights up the streets before we return to Cedar Street. |
+| 2:30–3:12 | Modem, vocal fragments and sync tone | Mira cuts the transmission. The reflection breaks. The two water towers align on the sync tone, then the data burst lights up the streets before we return to Cedar Street. |
 | 3:12.765 | Overdriven synth and slides | The first physical breach happens within the same panel. The mycelium spreads to the ink borders, gutters and captions. |
 | 3:26–3:55 | Eight vocal repetitions | The story moves from the town square to a family in Tokyo and a view of Earth from orbit. |
-| 3:55–4:18 | Drums drop out and the sound fades | Mara looks straight ahead. Her blue-eyed portrait fills the last panel in the reader's book. A mushroom tears through the page. Blue veins spread from the paper across the reader’s hands. The final ring appears in print. |
+| 3:55–4:18 | Drums drop out and the sound fades | Mira looks straight ahead. Her blue-eyed portrait fills the last panel in the reader's book. A mushroom tears through the page. Blue veins spread from the paper across the reader’s hands. The final ring appears in print. |
 
 ### Source files
 
 - `audio/HITOSU - INTERNET (Timings).json` contains the beat grid, vocal cues and instrument estimates from the stereo mix. The artist confirmed the words. Note pitches and boundaries are estimates.
 - `docs/story.js` defines the 17 camera stops in `scenes`, the inset geometry in `inserts` and the picture changes in `story`. Most poses and lines use beat numbers in `accents`. The four listener reactions use exact times in seconds in `netAt`.
-- `docs/film.js` draws the WebGL2 layers and moves the camera across the page in alternating directions. The final book spread samples Mara's earlier portrait from the same texture sheet.
+- `docs/film.js` draws the WebGL2 layers and moves the camera across the page in alternating directions. The final book spread samples Mira's earlier portrait from the same texture sheet.
 - `docs/lettering.js` draws captions, dialogue and sound effects. The first drawing of each scene supplies a caption. Subsequent drawings inherit it until the next story beat. The only lyric printed in the story is the shared cry in the diner.
 - `docs/breach.js` draws the mycelium from beat 432 onward. Panels slide beneath a single screen-wide frame of strands and mushrooms. Fixed soft masks keep the lettering readable. The small ornaments beside the captions occupy a separate layer and fade away during swipes. Mushrooms fade in over 160 ms at their final size. The last caption gives way to “THE END?”.
 - `docs/art/p*.webp` and `docs/art/s*.webp` contain ImageGen illustrations and transparent sprites. Each sheet has four cells in reading order. Picture IDs start at 1 and sprite IDs at 0. The `v1.webp` and `v2.webp` sheets hold the resting and vowel poses. The four voices enter in sequence at 1:35, 1:38.6, 1:42.1 and 1:45.7. Each pair has a short pause between “ee” and “ah”. The camera moves on the last vowel and lands during the first “Internet”. The HITOSU logo comes from DSS.

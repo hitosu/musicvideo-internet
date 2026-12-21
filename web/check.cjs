@@ -237,7 +237,7 @@ const srv=require('child_process').spawn('python',['-m','http.server','8776','--
     const a=story.findIndex(row=>row[2]===first),b=story.findIndex(row=>row[2]===last);
     if(story.slice(a,b+1).some(row=>row[3]!==story[a][3]))throw Error('caption dropped at '+first)
    }
-   for(const [beat,line] of [[132,'MARA!'],[137,'WHO IS THIS?'],[254,'NONE OF THEM HAD CALLED.'],[284,'SHE PLAYED THE TAPE ON THE AIR.'],
+   for(const [beat,line] of [[132,'MIRA!'],[137,'WHO IS THIS?'],[254,'NONE OF THEM HAD CALLED.'],[284,'SHE PLAYED THE TAPE ON THE AIR.'],
     [400,'TWO TOWNS. ONE FREQUENCY.'],[553,'WE HEAR YOU.'],[571,'BRRRIING!'],[574,'THE END?']]){
     labels.clear();frame(beatTime(beat)+.02);
     if(!labels.has(line))throw Error('missing story beat '+beat)

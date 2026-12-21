@@ -62,7 +62,7 @@ function init(){
   vec3 metal=mix(dark,tooth,1.-smoothstep(-.024,.024,edge));
   return mix(ink,vec4(metal,1.),smoothstep(.53,.69,r)*(1.-smoothstep(.985,1.045,r)));
  }
- // All three drawings share p18. Map Mara's actual portrait (69) onto
+ // All three drawings share p18. Map Mira's actual portrait (69) onto
  // the lower right panel in both book poses, behind the thumb and torn paper.
  vec4 printedPanel(vec4 page,vec2 p,vec2 size,bool torn,inout float printMask){
   vec2 q=p-vec2(378.,280.);
