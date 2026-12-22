@@ -73,6 +73,37 @@ node web/check.cjs "file:///C:/dev/musicvideo-internet/build/INTERNET.html"
 
 After building locally, run `node web/title.cjs` to export the 3840 × 2160 YouTube title card to `build/exports/INTERNET-title.png`. Append `?title` to the film URL to preview the cover with the original HITOSU logo and the controls hidden. The title card is separate from the film, so playback begins at the first audio sample.
 
+## Release assets
+
+Run the commands from the repository root. Generated files go into the ignored `build/` directory. Keep the original FLAC in `audio/`.
+
+### Cover and subtitles
+
+The [Bandcamp artwork](production/bandcamp/INTERNET-cover-art.png) is the original textless illustration. The cover script adds the film's SVG title and HITOSU logo at 3000 × 3000. Use Chrome with Impact installed to match the release lettering.
+
+```sh
+node production/bandcamp/bandcamp.cjs
+node production/captions/subtitles.cjs
+node production/captions/commentary.cjs
+python -X utf8 production/captions/audio-description.py
+```
+
+These commands create the Bandcamp JPEG, comic lettering, lyrics, story commentary and audio description scripts in `build/exports/`. The English and Russian SRT tracks include the three-second YouTube title. Lyrics are English only. The audio description script also exports plain text for screen readers.
+
+### YouTube
+
+Build the local FLAC edition first. The [upload description](production/youtube/INTERNET-description.txt) and [tags](production/youtube/INTERNET-tags.txt) are editable text files. The original [art production notes](storyboard/ImageGen-prompts.md) record the illustration prompts.
+
+```sh
+node web/title.cjs
+node production/youtube/thumbnail.cjs
+node production/youtube/uhd.cjs --test
+node production/youtube/uhd.cjs
+node production/youtube/mux-uhd.cjs
+```
+
+The Windows render uses Chrome with hardware H.264 encoding. The test samples seven scenes. The full render writes chunks to `build/production/uhd/`. FFmpeg combines them with the original mix at 60 fps and FFprobe checks the 4:21 master in `build/exports/`. Use `node production/youtube/mux-uhd.cjs --verify` to recheck an existing MP4. The optional `node production/youtube/review-uhd.cjs` checks for black frames and creates a contact sheet using CUDA-enabled FFmpeg.
+
 ## Editing and synchronization
 
 The soundtrack is the clock. Times include the first 774 ms before the opening attack. Seeking reconstructs the camera, poses, lighting and fungal growth from the playback position.
